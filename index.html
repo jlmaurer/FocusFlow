@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FocusFlow">
+<meta name="theme-color" content="#f5a623">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<title>FocusFlow</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #1a1d23;
+    --surface:   #22262f;
+    --surface2:  #2a2f3a;
+    --border:    #333844;
+    --amber:     #f5a623;
+    --amber-dim: #b87618;
+    --green:     #4ade80;
+    --red:       #f87171;
+    --text:      #e8eaf0;
+    --muted:     #7a8099;
+    --radius:    14px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: calc(32px + var(--safe-top)) 16px calc(48px + var(--safe-bottom));
+    gap: 28px;
+    overscroll-behavior: none;
+  }
+
+  header { text-align: center; }
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--amber);
+  }
+  header p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Install banner */
+  .install-banner {
+    display: none;
+    width: 100%;
+    max-width: 400px;
+    background: var(--surface);
+    border: 1px solid var(--amber-dim);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.82rem;
+    color: var(--text);
+  }
+  .install-banner.show { display: flex; }
+  .install-banner span { flex: 1; }
+  .install-btn {
+    background: var(--amber);
+    color: #111;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .install-dismiss {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0 2px;
+  }
+
+  /* ── Timer card ── */
+  .timer-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px 28px 24px;
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .task-label {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text);
+    text-align: center;
+    min-height: 1.4em;
+    max-width: 300px;
+    word-break: break-word;
+  }
+  .task-label.empty { color: var(--muted); font-weight: 300; font-style: italic; }
+
+  .ring-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ring-wrap::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    transition: border-color 0.4s;
+  }
+  .ring-wrap.running::before {
+    border-color: var(--amber);
+    animation: pulse-ring 2s ease-in-out infinite;
+  }
+  @keyframes pulse-ring {
+    0%,100% { opacity: 0.35; transform: scale(1); }
+    50%      { opacity: 1;    transform: scale(1.04); }
+  }
+
+  .timer-circle {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .timer-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 2.2rem;
+    font-weight: 400;
+    color: var(--text);
+    letter-spacing: 0.04em;
+  }
+  .timer-mode {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+
+  .duration-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .duration-row label { font-size: 0.78rem; color: var(--muted); }
+  .duration-row input[type=number] {
+    width: 70px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.95rem;
+    padding: 6px 10px;
+    text-align: center;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  .duration-row input[type=number]:focus { border-color: var(--amber); }
+  .duration-row span { font-size: 0.78rem; color: var(--muted); }
+
+  .controls { display: flex; gap: 10px; }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 10px 22px;
+    transition: opacity 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: var(--amber); color: #111; }
+  .btn-ghost   { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .progress-bar-track {
+    width: 100%;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--amber);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.9s linear;
+  }
+
+  /* ── Add task ── */
+  .add-task {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    gap: 8px;
+  }
+  .add-task input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .add-task input::placeholder { color: var(--muted); }
+  .add-task input:focus { border-color: var(--amber); }
+  .add-task button {
+    background: var(--amber);
+    color: #111;
+    border: none;
+    border-radius: 10px;
+    width: 46px;
+    height: 46px;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .add-task button:active { opacity: 0.75; }
+
+  /* ── Task list ── */
+  .task-list {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .task-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 2px 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2px;
+  }
+  .task-list-header span {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .clear-btn {
+    font-size: 0.72rem;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 0;
+    font-family: 'DM Sans', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .clear-btn:active { color: var(--red); }
+
+  .task-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .task-item.active {
+    border-color: var(--amber);
+    background: rgba(245,166,35,0.06);
+  }
+  .task-item.done { opacity: 0.45; }
+  .task-item.done .task-name { text-decoration: line-through; }
+
+  .task-check {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem;
+    transition: all 0.2s;
+  }
+  .task-item.done .task-check { background: var(--green); border-color: var(--green); color: #111; }
+  .task-item.active .task-check { border-color: var(--amber); }
+
+  .task-info { flex: 1; min-width: 0; }
+  .task-name { font-size: 0.9rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; font-family: 'DM Mono', monospace; }
+
+  .task-actions { display: flex; gap: 6px; }
+  .task-act-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.75rem;
+    padding: 6px 10px;
+    font-family: 'DM Sans', sans-serif;
+    transition: color 0.15s, border-color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    min-width: 32px;
+    min-height: 32px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .task-act-btn:active { color: var(--text); border-color: var(--text); }
+  .task-act-btn.del:active { color: var(--red); border-color: var(--red); }
+
+  .empty-state {
+    text-align: center;
+    padding: 24px 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  /* ── Alarm overlay ── */
+  .alarm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .alarm-overlay.show { display: flex; }
+  .alarm-box {
+    background: var(--surface);
+    border: 1px solid var(--amber);
+    border-radius: var(--radius);
+    padding: 36px 40px;
+    text-align: center;
+    animation: pop-in 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    max-width: 300px;
+    width: 100%;
+  }
+  @keyframes pop-in {
+    from { transform: scale(0.8); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+  .alarm-icon { font-size: 2.5rem; margin-bottom: 12px; animation: ring-shake 0.6s ease-in-out 3; }
+  @keyframes ring-shake {
+    0%,100% { transform: rotate(0); }
+    20% { transform: rotate(-15deg); }
+    50% { transform: rotate(15deg); }
+    70% { transform: rotate(-10deg); }
+    90% { transform: rotate(10deg); }
+  }
+  .alarm-box h2 { font-size: 1.2rem; margin-bottom: 6px; }
+  .alarm-box p  { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
+  .alarm-dismiss {
+    background: var(--amber); color: #111; border: none; border-radius: 10px;
+    padding: 12px 32px; font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+    font-weight: 600; cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>FocusFlow</h1>
+  <p>One task at a time</p>
+</header>
+
+<!-- Install prompt (Android Chrome) -->
+<div class="install-banner" id="installBanner">
+  <span>Add FocusFlow to your home screen for the best experience.</span>
+  <button class="install-btn" id="installBtn">Install</button>
+  <button class="install-dismiss" id="installDismiss" title="Dismiss">✕</button>
+</div>
+
+<!-- Timer Card -->
+<div class="timer-card">
+  <div class="task-label empty" id="activeLabel">No task selected</div>
+
+  <div class="ring-wrap" id="ringWrap">
+    <div class="timer-circle">
+      <div class="timer-display" id="timerDisplay">25:00</div>
+      <div class="timer-mode" id="timerMode">ready</div>
+    </div>
+  </div>
+
+  <div class="progress-bar-track">
+    <div class="progress-bar-fill" id="progressFill"></div>
+  </div>
+
+  <div class="duration-row">
+    <label for="durationInput">Duration</label>
+    <input type="number" id="durationInput" value="25" min="1" max="180" inputmode="numeric">
+    <span>min</span>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="startBtn">Start</button>
+    <button class="btn btn-ghost" id="pauseBtn" disabled>Pause</button>
+    <button class="btn btn-ghost" id="resetBtn">Reset</button>
+  </div>
+</div>
+
+<!-- Add Task -->
+<div class="add-task">
+  <input type="text" id="taskInput" placeholder="Add a new task…" maxlength="80" enterkeyhint="done">
+  <button id="addTaskBtn" title="Add task" aria-label="Add task">＋</button>
+</div>
+
+<!-- Task List -->
+<div class="task-list" id="taskList">
+  <div class="task-list-header">
+    <span>Tasks</span>
+    <button class="clear-btn" id="clearDoneBtn">Clear done</button>
+  </div>
+  <div class="empty-state" id="emptyState">No tasks yet — add one above!</div>
+</div>
+
+<!-- Alarm Overlay -->
+<div class="alarm-overlay" id="alarmOverlay">
+  <div class="alarm-box">
+    <div class="alarm-icon">🔔</div>
+    <h2>Time's up!</h2>
+    <p id="alarmTaskName">Great work on your task.</p>
+    <button class="alarm-dismiss" id="alarmDismiss">Dismiss</button>
+  </div>
+</div>
+
+<script>
+// ── PWA: Service Worker registration ──────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ── PWA: Install prompt (Android Chrome) ─────────────────────
+let deferredInstallPrompt = null;
+const installBanner = document.getElementById('installBanner');
+const installBtn    = document.getElementById('installBtn');
+const installDismiss = document.getElementById('installDismiss');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (!localStorage.getItem('ff_install_dismissed')) {
+    installBanner.classList.add('show');
+  }
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installBanner.classList.remove('show');
+});
+
+installDismiss.addEventListener('click', () => {
+  installBanner.classList.remove('show');
+  localStorage.setItem('ff_install_dismissed', '1');
+});
+
+// ── State ──────────────────────────────────────────────────────
+let tasks = JSON.parse(localStorage.getItem('ff_tasks') || '[]');
+let activeId = localStorage.getItem('ff_activeId') || null;
+
+let timerInterval = null;
+let timerRunning = false;
+let totalSeconds = 25 * 60;
+let remainingSeconds = totalSeconds;
+
+// ── DOM refs ───────────────────────────────────────────────────
+const timerDisplay  = document.getElementById('timerDisplay');
+const timerMode     = document.getElementById('timerMode');
+const ringWrap      = document.getElementById('ringWrap');
+const progressFill  = document.getElementById('progressFill');
+const activeLabel   = document.getElementById('activeLabel');
+const durationInput = document.getElementById('durationInput');
+const startBtn      = document.getElementById('startBtn');
+const pauseBtn      = document.getElementById('pauseBtn');
+const resetBtn      = document.getElementById('resetBtn');
+const taskInput     = document.getElementById('taskInput');
+const addTaskBtn    = document.getElementById('addTaskBtn');
+const taskListEl    = document.getElementById('taskList');
+const emptyState    = document.getElementById('emptyState');
+const alarmOverlay  = document.getElementById('alarmOverlay');
+const alarmTaskName = document.getElementById('alarmTaskName');
+const alarmDismiss  = document.getElementById('alarmDismiss');
+const clearDoneBtn  = document.getElementById('clearDoneBtn');
+
+// ── Timer ──────────────────────────────────────────────────────
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function updateTimerUI() {
+  timerDisplay.textContent = formatTime(remainingSeconds);
+  const pct = totalSeconds > 0 ? ((totalSeconds - remainingSeconds) / totalSeconds) * 100 : 0;
+  progressFill.style.width = pct + '%';
+}
+
+function startTimer() {
+  if (timerRunning) return;
+  totalSeconds = parseInt(durationInput.value) * 60 || 25 * 60;
+  if (remainingSeconds >= totalSeconds) remainingSeconds = totalSeconds;
+  timerRunning = true;
+  ringWrap.classList.add('running');
+  timerMode.textContent = 'running';
+  startBtn.disabled = true;
+  pauseBtn.disabled = false;
+  durationInput.disabled = true;
+
+  // Keep screen awake if supported
+  if ('wakeLock' in navigator) {
+    navigator.wakeLock.request('screen').catch(() => {});
+  }
+
+  timerInterval = setInterval(() => {
+    remainingSeconds--;
+    updateTimerUI();
+    if (remainingSeconds <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      ringWrap.classList.remove('running');
+      timerMode.textContent = 'done';
+      triggerAlarm();
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  if (!timerRunning) return;
+  clearInterval(timerInterval);
+  timerRunning = false;
+  ringWrap.classList.remove('running');
+  timerMode.textContent = 'paused';
+  startBtn.disabled = false;
+  startBtn.textContent = 'Resume';
+  pauseBtn.disabled = true;
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  ringWrap.classList.remove('running');
+  totalSeconds = parseInt(durationInput.value) * 60 || 25 * 60;
+  remainingSeconds = totalSeconds;
+  timerMode.textContent = 'ready';
+  startBtn.disabled = false;
+  startBtn.textContent = 'Start';
+  pauseBtn.disabled = true;
+  durationInput.disabled = false;
+  updateTimerUI();
+}
+
+durationInput.addEventListener('change', () => {
+  if (!timerRunning) {
+    totalSeconds = parseInt(durationInput.value) * 60 || 25 * 60;
+    remainingSeconds = totalSeconds;
+    updateTimerUI();
+  }
+});
+
+startBtn.addEventListener('click', startTimer);
+pauseBtn.addEventListener('click', pauseTimer);
+resetBtn.addEventListener('click', resetTimer);
+
+// ── Alarm ──────────────────────────────────────────────────────
+let alarmBeeps = null;
+function triggerAlarm() {
+  const active = tasks.find(t => t.id === activeId);
+  alarmTaskName.textContent = active ? `Done: "${active.name}"` : 'Great work on your task.';
+  alarmOverlay.classList.add('show');
+
+  // Vibrate on mobile if supported
+  if ('vibrate' in navigator) {
+    navigator.vibrate([300, 100, 300, 100, 300]);
+  }
+
+  // Audio beeps
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let i = 0;
+    alarmBeeps = setInterval(() => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = i % 2 === 0 ? 880 : 660;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.start(); osc.stop(ctx.currentTime + 0.35);
+      i++;
+      if (i >= 6) { clearInterval(alarmBeeps); ctx.close(); }
+    }, 400);
+  } catch(e) {}
+
+  if (activeId) {
+    const t = tasks.find(t => t.id === activeId);
+    if (t) {
+      t.done = true;
+      t.elapsed = (t.elapsed || 0) + parseInt(durationInput.value || 25);
+      saveTasks();
+      renderTasks();
+    }
+  }
+}
+
+alarmDismiss.addEventListener('click', () => {
+  alarmOverlay.classList.remove('show');
+  if (alarmBeeps) clearInterval(alarmBeeps);
+  startBtn.disabled = false;
+  startBtn.textContent = 'Start';
+  pauseBtn.disabled = true;
+  durationInput.disabled = false;
+  totalSeconds = parseInt(durationInput.value) * 60 || 25 * 60;
+  remainingSeconds = totalSeconds;
+  updateTimerUI();
+  timerMode.textContent = 'ready';
+});
+
+// ── Tasks ──────────────────────────────────────────────────────
+function saveTasks() {
+  localStorage.setItem('ff_tasks', JSON.stringify(tasks));
+  localStorage.setItem('ff_activeId', activeId || '');
+}
+
+function addTask() {
+  const name = taskInput.value.trim();
+  if (!name) return;
+  const task = {
+    id: Date.now().toString(), name, done: false, elapsed: 0,
+    created: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
+  };
+  tasks.unshift(task);
+  taskInput.value = '';
+  taskInput.blur(); // dismiss keyboard on mobile after adding
+  saveTasks();
+  renderTasks();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  if (activeId === id) { activeId = null; updateActiveLabel(); }
+  saveTasks();
+  renderTasks();
+}
+
+function toggleDone(id) {
+  const t = tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; saveTasks(); renderTasks(); }
+}
+
+function selectTask(id) {
+  if (timerRunning) return;
+  activeId = activeId === id ? null : id;
+  saveTasks();
+  updateActiveLabel();
+  renderTasks();
+}
+
+function updateActiveLabel() {
+  const t = tasks.find(t => t.id === activeId);
+  if (t) {
+    activeLabel.textContent = t.name;
+    activeLabel.classList.remove('empty');
+  } else {
+    activeLabel.textContent = 'No task selected';
+    activeLabel.classList.add('empty');
+  }
+}
+
+function renderTasks() {
+  document.querySelectorAll('.task-item').forEach(el => el.remove());
+  emptyState.style.display = tasks.length === 0 ? 'block' : 'none';
+
+  tasks.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'task-item' + (t.id === activeId ? ' active' : '') + (t.done ? ' done' : '');
+    el.innerHTML = `
+      <div class="task-check">${t.done ? '✓' : ''}</div>
+      <div class="task-info">
+        <div class="task-name">${escHtml(t.name)}</div>
+        <div class="task-meta">${t.elapsed ? t.elapsed + ' min logged' : 'added ' + t.created}</div>
+      </div>
+      <div class="task-actions">
+        <button class="task-act-btn" data-action="select" data-id="${t.id}" aria-label="Focus">▶</button>
+        <button class="task-act-btn" data-action="toggle" data-id="${t.id}" aria-label="Toggle done">✓</button>
+        <button class="task-act-btn del" data-action="delete" data-id="${t.id}" aria-label="Delete">✕</button>
+      </div>`;
+    taskListEl.appendChild(el);
+  });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+taskListEl.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const { action, id } = btn.dataset;
+  if (action === 'select') selectTask(id);
+  if (action === 'toggle') toggleDone(id);
+  if (action === 'delete') deleteTask(id);
+});
+
+addTaskBtn.addEventListener('click', addTask);
+taskInput.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+clearDoneBtn.addEventListener('click', () => {
+  tasks = tasks.filter(t => !t.done);
+  if (!tasks.find(t => t.id === activeId)) { activeId = null; updateActiveLabel(); }
+  saveTasks();
+  renderTasks();
+});
+
+// ── Init ───────────────────────────────────────────────────────
+updateActiveLabel();
+updateTimerUI();
+renderTasks();
+</script>
+</body>
+</html>

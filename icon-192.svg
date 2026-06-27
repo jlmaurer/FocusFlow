@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="38" fill="#1a1d23"/>
+  <circle cx="96" cy="88" r="52" fill="none" stroke="#f5a623" stroke-width="6"/>
+  <circle cx="96" cy="88" r="42" fill="#22262f"/>
+  <text x="96" y="80" font-family="monospace" font-size="22" font-weight="400" fill="#e8eaf0" text-anchor="middle" dominant-baseline="middle">25:00</text>
+  <text x="96" y="100" font-family="sans-serif" font-size="9" fill="#7a8099" text-anchor="middle" letter-spacing="2">FOCUS</text>
+  <rect x="54" y="148" width="88" height="8" rx="4" fill="#333844"/>
+  <rect x="54" y="148" width="30" height="8" rx="4" fill="#f5a623"/>
+</svg>
